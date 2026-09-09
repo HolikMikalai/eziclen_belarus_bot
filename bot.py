@@ -62,6 +62,8 @@ TXT_NUTRITION = """🍽 Рекомендации по питанию
 
 TXT_HOW_TO_PREPARE = """🥤 Как приготовить Эзиклен
 
+Повторить для каждого флакона:
+
 1️⃣ Вылейте содержимое 1 флакона в мерный стакан.
 2️⃣ Долейте воду до отметки 500 мл.
 3️⃣ Выпейте раствор медленно за 30–60 минут.
@@ -73,10 +75,13 @@ TXT_HOW_TO_PREPARE = """🥤 Как приготовить Эзиклен
 
 TXT_HOW_TO_TAKE = """💊 Как принимать Эзиклен
 
+Повторить для каждого флакона:
+
 Каждая доза принимается одинаково.
 
 1️⃣ Выпейте 500 мл приготовленного раствора за 30–60 минут.
 2️⃣ После этого выпейте 1 литр прозрачной жидкости.
+⚠️ вода, черный чай/кофе (без молока), светлые соки без мякоти, газировка, бульоны и процеженные супы (без кусочков).
 
 🚶 Во время подготовки рекомендуется больше двигаться.
 🚫 Не уменьшайте объём жидкости.
@@ -105,9 +110,9 @@ def main_menu_kb():
     kb = types.InlineKeyboardMarkup(row_width=1)
     kb.add(
         types.InlineKeyboardButton("🕒 Схема подготовки", callback_data="calc_start"),
-        types.InlineKeyboardButton("🍽 Рекомендации по питанию", callback_data="nutrition"),
         types.InlineKeyboardButton("🥤 Как приготовить Эзиклен", callback_data="how_to_prepare"),
         types.InlineKeyboardButton("💊 Как принимать Эзиклен", callback_data="how_to_take"),
+        types.InlineKeyboardButton("🍽 Рекомендации по питанию", callback_data="nutrition"),
     )
     return kb
 
