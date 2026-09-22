@@ -3,7 +3,7 @@ from telebot import types
 from datetime import datetime, timedelta
 
 # ==== ТВОЙ ТОКЕН ====
-BOT_TOKEN = "8695616011:AAHKAE7v4oOuQ-mkNCCJ9-SQXyZoln0yG_E"
+BOT_TOKEN = "8695616011:AAFK3TtRTG_W0arPuaV_UtwCsWe2ukNMtdY"
 
 bot = telebot.TeleBot(BOT_TOKEN)
 
@@ -232,5 +232,10 @@ def cb_hour_selected(call):
 # ============ ЗАПУСК ============
 
 if __name__ == "__main__":
-    print("Бот запущен. Останови через Ctrl+C.")
+    print("Бот запускается...")
+
+    bot.delete_webhook()
+
+    print("Webhook удалён. Запускаем polling...")
+
     bot.infinity_polling()
