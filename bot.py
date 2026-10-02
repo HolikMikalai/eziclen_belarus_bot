@@ -101,6 +101,36 @@ WEEKDAYS_SHORT = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"]
 HOUR_START = 6
 HOUR_END = 20
 
+# ============ ТАБЛИЦА РАСПИСАНИЯ (строго по фото) ============
+# Для каждого часа исследования: тип схемы и 4 временных интервала:
+#   bottle1 (доза 1), liquid1 (жидкость 1), bottle2 (доза 2), liquid2 (жидкость 2)
+# Схема "two_stage" — доза 1 принимается ВЕЧЕРОМ НАКАНУНЕ, доза 2 — УТРОМ в день исследования.
+# Схема "one_stage" — обе дозы принимаются УТРОМ в день исследования.
+#
+# 06:00 и 07:00 дублируют строку для 08:00 (по просьбе пользователя).
+# 20:00 дублирует строку для 19:00 (по просьбе пользователя).
+
+SCHEDULE_TABLE = {
+    # ---- Двухэтапная схема (исследование до 13:00) ----
+    6:  {"type": "two_stage", "bottle1": "16:00-17:00", "liquid1": "17:00-18:00", "bottle2": "03:00-04:00", "liquid2": "04:00-05:00"},
+    7:  {"type": "two_stage", "bottle1": "16:00-17:00", "liquid1": "17:00-18:00", "bottle2": "03:00-04:00", "liquid2": "04:00-05:00"},
+    8:  {"type": "two_stage", "bottle1": "16:00-17:00", "liquid1": "17:00-18:00", "bottle2": "03:00-04:00", "liquid2": "04:00-05:00"},
+    9:  {"type": "two_stage", "bottle1": "16:00-17:00", "liquid1": "17:00-18:00", "bottle2": "04:00-05:00", "liquid2": "05:00-06:00"},
+    10: {"type": "two_stage", "bottle1": "16:00-17:00", "liquid1": "17:00-18:00", "bottle2": "05:00-06:00", "liquid2": "06:00-07:00"},
+    11: {"type": "two_stage", "bottle1": "19:00-20:00", "liquid1": "20:00-21:00", "bottle2": "06:00-07:00", "liquid2": "07:00-08:00"},
+    12: {"type": "two_stage", "bottle1": "19:00-20:00", "liquid1": "20:00-21:00", "bottle2": "07:00-08:00", "liquid2": "08:00-09:00"},
+    13: {"type": "two_stage", "bottle1": "19:00-20:00", "liquid1": "20:00-21:00", "bottle2": "08:00-09:00", "liquid2": "09:00-10:00"},
+
+    # ---- Одноэтапная схема (исследование с 14:00) ----
+    14: {"type": "one_stage", "bottle1": "07:00-08:00", "liquid1": "08:00-09:00", "bottle2": "09:00-10:00", "liquid2": "10:00-11:00"},
+    15: {"type": "one_stage", "bottle1": "08:00-09:00", "liquid1": "09:00-10:00", "bottle2": "10:00-11:00", "liquid2": "11:00-12:00"},
+    16: {"type": "one_stage", "bottle1": "09:00-10:00", "liquid1": "10:00-11:00", "bottle2": "11:00-12:00", "liquid2": "12:00-13:00"},
+    17: {"type": "one_stage", "bottle1": "10:00-11:00", "liquid1": "11:00-12:00", "bottle2": "12:00-13:00", "liquid2": "13:00-14:00"},
+    18: {"type": "one_stage", "bottle1": "11:00-12:00", "liquid1": "12:00-13:00", "bottle2": "13:00-14:00", "liquid2": "14:00-15:00"},
+    19: {"type": "one_stage", "bottle1": "12:00-13:00", "liquid1": "13:00-14:00", "bottle2": "14:00-15:00", "liquid2": "15:00-16:00"},
+    20: {"type": "one_stage", "bottle1": "12:00-13:00", "liquid1": "13:00-14:00", "bottle2": "14:00-15:00", "liquid2": "15:00-16:00"},
+}
+
 # ============ ХРАНИЛИЩЕ ВРЕМЕННОГО ВЫБОРА ПОЛЬЗОВАТЕЛЯ ============
 # user_id -> {"weekday": int, "hour": int}
 user_calc_state = {}
@@ -145,32 +175,29 @@ def next_date_for_weekday(target_weekday, today=None):
     delta = delta if delta != 0 else 7  # ближайший такой же день, но в будущем
     return today + timedelta(days=delta)
 
-def calc_schedule(exam_dt: datetime):
-    fmt = lambda dt: dt.strftime("%H:%M")
-    return {
-        "bottle1_start": fmt(exam_dt - timedelta(hours=17)),
-        "bottle1_end":   fmt(exam_dt - timedelta(hours=16)),
-        "liquid1_end":   fmt(exam_dt - timedelta(hours=15)),
-        "bottle2_start": fmt(exam_dt - timedelta(hours=6)),
-        "bottle2_end":   fmt(exam_dt - timedelta(hours=5)),
-        "liquid2_end":   fmt(exam_dt - timedelta(hours=4)),
-    }
+def build_result_text(exam_weekday_idx: int, exam_date, exam_hour: int):
+    row = SCHEDULE_TABLE[exam_hour]
+    weekday_name = WEEKDAYS_RU[exam_weekday_idx]
+    exam_time_str = f"{exam_hour:02d}:00"
+    date_str = exam_date.strftime('%d.%m')
 
-def build_result_text(exam_dt: datetime):
-    sched = calc_schedule(exam_dt)
-    weekday_name = WEEKDAYS_RU[exam_dt.weekday()]
+    if row["type"] == "two_stage":
+        day_label_1 = "🌙 Накануне исследования (день перед процедурой)"
+    else:
+        day_label_1 = "🌅 Утром в день исследования"
+
     return f"""✅ Схема подготовки
 
 📅 Исследование
-{weekday_name}, {exam_dt.strftime('%d.%m')} {exam_dt.strftime('%H:%M')}
+{weekday_name}, {date_str} {exam_time_str}
 
-🌙 В день накануне исследования
-💊 1-й флакон: {sched['bottle1_start']}–{sched['bottle1_end']}
-💧 Затем: {sched['bottle1_end']}–{sched['liquid1_end']} — 1 литр жидкости
+{day_label_1}
+💊 1-й флакон: {row['bottle1']}
+💧 Затем: {row['liquid1']} — 1 литр жидкости
 
 🌅 День исследования
-💊 2-й флакон: {sched['bottle2_start']}–{sched['bottle2_end']}
-💧 Затем: {sched['bottle2_end']}–{sched['liquid2_end']} — 1 литр жидкости
+💊 2-й флакон: {row['bottle2']}
+💧 Затем: {row['liquid2']} — 1 литр жидкости
 
 💊 Метеоспазмил
 ✔️ Накануне — по 1 капсуле 2–3 раза в день за день до исследования
@@ -223,9 +250,8 @@ def cb_hour_selected(call):
         return
     hour = int(call.data.split("_")[1])
     exam_date = next_date_for_weekday(state["weekday"])
-    exam_dt = datetime(exam_date.year, exam_date.month, exam_date.day, hour, 0)
 
-    result = build_result_text(exam_dt)
+    result = build_result_text(state["weekday"], exam_date, hour)
     bot.edit_message_text(result, call.message.chat.id, call.message.message_id, reply_markup=back_kb())
     user_calc_state.pop(call.from_user.id, None)
 
